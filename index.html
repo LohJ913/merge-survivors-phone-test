@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Let Safari sample the rendered map instead of forcing a solid navy toolbar tint. -->
+<link rel="preload" as="image" href="assets/loading/scene-1.webp" fetchpriority="high">
+<title>Merge Survivors · Unity</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#193949}
+#unity-canvas{touch-action:none;display:block;width:min(100%,56dvh);height:100%;outline:none;margin:0 auto}
+#unity-canvas.campaign-map{width:100%}
+
+      /* dvh is correct in a browser; iOS standalone can subtract the status bar on cold launch. */
+      :root{--app-height:100dvh;--app-vh:1dvh;--surface-height:var(--app-height);--browser-bottom:max(0px,calc(var(--surface-height) - var(--app-height)))}
+      /* Paint the obscured browser area too; controls still fit the dynamic viewport. */
+      @media(max-width:620px) and (orientation:portrait){html[data-standalone=false]{--surface-height:max(var(--app-height),100lvh)}}
+      html,body{height:var(--surface-height);min-height:0;overscroll-behavior:none;overflow:hidden;overflow:clip}
+      body{position:relative;margin:0;background:#153849}
+      html[data-standalone=true] #boot-screen,html[data-standalone=true] #campaign-map,html[data-standalone=true] #stage-loading,html[data-standalone=true] .blueprint-contact-flash{position:absolute;inset:0;height:var(--app-height)}
+      #boot-screen{--boot-poster-width:min(100vw,calc(var(--app-height) * 941 / 1672));position:absolute;inset:0;height:var(--surface-height);z-index:2147483647;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;padding:max(28px,env(safe-area-inset-top)) 24px calc(max(8vh,env(safe-area-inset-bottom)) + var(--browser-bottom));color:#fff9df;background:#254a5d;font-family:system-ui,sans-serif;isolation:isolate}
+      /* Keep the splash box model identical before and after the game CSS arrives. */
+      #boot-screen,#boot-screen *,#boot-screen *::before,#boot-screen *::after{box-sizing:border-box}
+      #boot-screen[hidden]{display:none}
+      #boot-screen::after{content:'';position:absolute;inset:40% 0 0;z-index:-1;background:linear-gradient(transparent,#10243355 45%,#102433ed 100%);pointer-events:none}
+      #boot-gallery{position:absolute;inset:0;z-index:-2;pointer-events:none}
+      .boot-slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease-in-out;overflow:hidden}
+      .boot-slide.is-active{opacity:1}
+      .boot-slide::before{content:'';position:absolute;inset:-25px;background:var(--scene) center/cover;filter:blur(22px) brightness(.6)}
+      .boot-slide img{position:relative;display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+      @media(max-aspect-ratio:2/3){#boot-screen{--boot-poster-width:100vw}.boot-slide img{object-fit:cover;object-position:center 38%}}
+      #boot-panel{width:min(480px,82%,calc(var(--boot-poster-width) * .86));text-align:center;flex:none}
+      #boot-status{color:#fff;font-size:clamp(18px,3vw,24px);font-weight:800;margin:0 0 12px;text-shadow:0 2px 4px #102433}
+      #boot-progress{height:26px;min-height:26px;max-height:26px;padding:2px;border:2px solid #81accd;border-radius:999px;background:#182b45d9;overflow:hidden}
+      #boot-fill{height:100%;width:100%;clip-path:inset(0 100% 0 0 round 999px);border-radius:999px;background:repeating-linear-gradient(130deg,#ffffff18 0 14px,transparent 14px 28px),linear-gradient(#35e4f5,#00bddd);box-shadow:inset 0 2px 0 #9bffff88;transition:clip-path .15s linear}
+      #boot-retry{margin:14px 0 0;background:#4bdded;color:#173b50;border:0;border-radius:10px;padding:10px 24px;font:800 16px system-ui,sans-serif;cursor:pointer}
+      #boot-screen[data-state=error] #boot-progress{border-color:#f69271}
+      @media(max-height:500px){#boot-screen{padding:16px 24px 7vh}#boot-panel{max-width:420px}#boot-status{font-size:18px;margin-bottom:8px}}
+      @media(prefers-reduced-motion:reduce){.boot-slide,#boot-fill{transition:none}}
+    
+html,body{height:var(--app-height);background:transparent}html{background:#193949}
+html[data-map=true],html[data-map=true] body{height:var(--surface-height);background:transparent}
+#unity-canvas.campaign-map{height:var(--surface-height)}
+#unity-canvas[inert]{pointer-events:none}
+
+</style>
+<canvas id="unity-canvas" inert aria-hidden="true" tabindex="0" aria-label="Merge Survivors Unity game"></canvas>
+    <section id="boot-screen" aria-label="游戏加载" aria-busy="true">
+      <div id="boot-gallery" aria-hidden="true">
+        <div class="boot-slide is-active" style="--scene:url('assets/loading/scene-1.webp')"><img src="assets/loading/scene-1.webp" alt="" decoding="async" fetchpriority="high"></div>
+        <div class="boot-slide" style="--scene:url('assets/loading/scene-2.webp')"><img src="assets/loading/scene-2.webp" alt="" decoding="async"></div>
+        <div class="boot-slide" style="--scene:url('assets/loading/scene-3.webp')"><img src="assets/loading/scene-3.webp" alt="" decoding="async"></div>
+        <div class="boot-slide" style="--scene:url('assets/loading/scene-4.webp')"><img src="assets/loading/scene-4.webp" alt="" decoding="async"></div>
+      </div>
+      <div id="boot-panel">
+        <p id="boot-status" role="status" aria-live="polite">Loading…</p>
+        <div id="boot-progress" role="progressbar" aria-label="游戏准备进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="boot-fill"></div></div>
+        <button id="boot-retry" type="button" onclick="location.reload()" hidden>重新加载</button>
+        <noscript>请开启 JavaScript 后重新打开游戏。</noscript>
+      </div>
+    </section>
+<script src="boot-ui.js"></script>
+<script src="viewport.js"></script>
+
+<script>
+// Unity 6000.3.27f1 queries SNORM MSAA capabilities that this WebGL
+// implementation rejects, even with EXT_render_snorm enabled. Conservatively
+// disable multisampling ONLY for those six SNORM formats. Rive uses RGBA8.
+// Never swallow getError() or any other invalid GL operation.
+const unityCanvas=document.getElementById('unity-canvas');
+const canvasGetContext=unityCanvas.getContext.bind(unityCanvas);
+unityCanvas.getContext=function(kind,options){
+ const context=canvasGetContext(kind,options);
+ if(kind==='webgl2'&&context&&!context.__mergeSnormCaps){
+  context.__mergeSnormCaps=true;
+  const query=context.getInternalformatParameter.bind(context);
+  const snorm=new Set([0x8f94,0x8f95,0x8f97,0x8f98,0x8f99,0x8f9b]);
+  context.getInternalformatParameter=function(target,format,pname){
+   if(target===0x8d41&&pname===0x80a9&&snorm.has(format))return new Int32Array(0);
+   return query(target,format,pname);
+  };
+ }
+ return context;
+};
+const trialURL=new URL(location.href);
+for(const [key,value] of Object.entries({trial:'boss',map:'depot',layout:'2',spin3:'1',slotw:'1'})){if(!trialURL.searchParams.has(key))trialURL.searchParams.set(key,value);}
+if(trialURL.href!==location.href)history.replaceState(null,'',trialURL);
+const loading=window.mergeLoading;
+async function boot(){
+ // &fps=1 also times the game's own work each frame, to tell a slow processor from a slow graphics chip.
+ if(/[?&](fps=|trial=boss)/.test(location.search)){const raf=window.requestAnimationFrame.bind(window);window.mergeFrameCost=[];window.mergeSections='';const log=console.log.bind(console);console.log=(...a)=>{if(typeof a[0]==='string'&&a[0].includes('MERGE_PERF'))window.mergeSections=a[0].split('\n')[0].slice(0,300);log(...a);};window.requestAnimationFrame=cb=>raf(t=>{const a=performance.now();cb(t);window.mergeFrameCost.push(performance.now()-a);});}
+ try {
+  await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='Build/StageOneWeb.loader.js';script.onload=resolve;script.onerror=()=>reject(new Error('Unity loader download failed'));document.head.append(script);});
+  // The HUD and world share one canvas. Let Unity track the display's density
+  // through window resizing and display changes. A test URL can override it.
+  const testDpr=Number(new URLSearchParams(location.search).get('dpr'));
+  if(!globalThis.DecompressionStream)throw new Error('Please use a current version of Safari, Chrome, Edge or Firefox to play.');
+  const manifest=await (await fetch('build-manifest.json',{cache:'no-store'})).json();
+  let loaded=0;const total=manifest.assets.data.bytes+manifest.assets.wasm.bytes;
+  async function unpack(asset,type){
+   let index=0,reader=null;
+   const stream=new ReadableStream({async pull(c){while(true){
+    if(!reader){if(index===asset.chunks.length){c.close();return;}const r=await fetch(asset.chunks[index++]);if(!r.ok)throw new Error('Game download failed ('+r.status+'). Please reload to retry.');reader=r.body.getReader();}
+    const part=await reader.read();if(part.done){reader=null;continue;}
+    loaded+=part.value.byteLength;loading.progress(loaded/total*85,'下载游戏资源');c.enqueue(part.value);return;}}});
+   const blob=await new Response(stream.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':type}}).blob();
+   if(blob.size!==asset.uncompressedBytes)throw new Error('Incomplete game download. Please reload to retry.');
+   return URL.createObjectURL(blob);
+  }
+  const [dataUrl,codeUrl]=await Promise.all([unpack(manifest.assets.data,'application/octet-stream'),unpack(manifest.assets.wasm,'application/wasm')]);
+  loading.progress(85,'准备游戏');
+  window.mergeUnity=await createUnityInstance(unityCanvas,{
+   dataUrl,
+   frameworkUrl:'Build/StageOneWeb.framework.js',
+   codeUrl,
+   cacheControl:()=>'no-store',
+   streamingAssetsUrl:'StreamingAssets',
+   ...(Number.isFinite(testDpr)&&testDpr>0?{devicePixelRatio:testDpr}:{}),
+   companyName:'MergeSurvivors',productName:'Merge Survivors Migration Lab',productVersion:'1.0',
+   showBanner:(message,type)=>{if(type==='error')loading.fail(message);else console.warn(message);}
+  },progress=>loading.progress(85+progress*14,'准备角色与场景'));
+  await loading.complete();
+  // &fps=1 shows frames per second and the drawing size in the top-left corner (test aid).
+  if(/[?&](fps=|trial=boss)/.test(location.search)){const box=document.createElement('div');const shown=/[?&]fps=/.test(location.search);box.style.cssText=(shown?'':'display:none;')+'position:fixed;left:4px;top:4px;z-index:99;padding:2px 6px;background:rgba(0,0,0,.6);color:#7f7;font:12px monospace;pointer-events:none';document.body.append(box);
+   window.mergePerfTick=0;let n=0,last=performance.now(),worst=0,prev=last;const tick=t=>{n++;worst=Math.max(worst,t-prev);prev=t;if(t-last>=1000){const c=window.mergeFrameCost.splice(0);box.textContent=Math.round(n*1000/(t-last))+' fps · slowest '+Math.round(worst)+' ms · game '+(c.length?(c.reduce((x,y)=>x+y,0)/n).toFixed(1):'?')+' ms · '+unityCanvas.width+'x'+unityCanvas.height;if(++window.mergePerfTick%3==0){let gpu='';try{const g=unityCanvas.getContext('webgl2');const e=g&&g.getExtension('WEBGL_debug_renderer_info');gpu=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';}catch(_){}fetch('perf-report?'+new URLSearchParams({line:box.textContent,sections:window.mergeSections||'',dpr:String(window.devicePixelRatio),mem:String(performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):''),gpu,ua:navigator.userAgent.slice(0,120)})).catch(()=>{});}n=0;worst=0;last=t;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+ }catch(error){loading.fail(error);}
+}
+boot();
+</script>
+</html>

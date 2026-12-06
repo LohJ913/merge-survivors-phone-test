@@ -1,0 +1,7 @@
+/Build/*.bin
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=31536000, immutable
+/build-manifest.json
+  Cache-Control: no-store
+/index.html
+  Cache-Control: no-store
