@@ -89,7 +89,7 @@ async function boot(){
  // &fps=1 also times the game's own work each frame, to tell a slow processor from a slow graphics chip.
  if(/[?&](fps=|trial=boss)/.test(location.search)){const raf=window.requestAnimationFrame.bind(window);window.mergeFrameCost=[];window.mergeSections='';const log=console.log.bind(console);console.log=(...a)=>{if(typeof a[0]==='string'&&a[0].includes('MERGE_PERF'))window.mergeSections=a[0].split('\n')[0].slice(0,300);log(...a);};window.requestAnimationFrame=cb=>raf(t=>{const a=performance.now();cb(t);window.mergeFrameCost.push(performance.now()-a);});}
  try {
-  await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='Build/StageOneWeb.loader.js';script.onload=resolve;script.onerror=()=>reject(new Error('Unity loader download failed'));document.head.append(script);});
+  await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='Build/StageOneWeb.loader.js?v=480';script.onload=resolve;script.onerror=()=>reject(new Error('Unity loader download failed'));document.head.append(script);});
   // The HUD and world share one canvas. Let Unity track the display's density
   // through window resizing and display changes. A test URL can override it.
   const testDpr=Number(new URLSearchParams(location.search).get('dpr'));
@@ -114,7 +114,7 @@ async function boot(){
   if(codeBlob.size!==manifest.assets.wasm.uncompressedBytes)throw new Error('Incomplete game download. Please reload to retry.');
   window.mergeUnity=await createUnityInstance(unityCanvas,{
    dataUrl:dataPath,
-   frameworkUrl:'Build/StageOneWeb.framework.js',
+   frameworkUrl:'Build/StageOneWeb.framework.js?v='+manifest.build,
    codeUrl:URL.createObjectURL(codeBlob),
    cacheControl:()=>'no-store',
    streamingAssetsUrl:'StreamingAssets',
