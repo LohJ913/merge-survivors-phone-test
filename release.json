@@ -1,8 +1,8 @@
 {
-  "build": 482,
+  "build": 484,
   "platform": "Web",
   "payloadSha256": {
-    "data": "3eb93f91497bbafb196477b2d2017f4c96f30b6dafb2e44b90cf36865a079315",
-    "wasm": "c256aaa24420ee667de4169bc9435a9bbdb1a80e2704caf8803200822b056a61"
+    "data": "241a8beef3de219bf5df2e77d63da63b8de4204430c125a0a19c83dfcc2aff0b",
+    "wasm": "995a091a45a718ec31455a59797b28d27db0a8633e0429365a22e5ba31284e86"
   }
 }
